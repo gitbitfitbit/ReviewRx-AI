@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.db
+*.db-*
+*backup*
+*before_hybrid*
+*working_ai*
+*pre_navy*
+.vscode/
+*.zip

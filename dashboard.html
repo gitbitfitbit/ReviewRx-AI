@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ReviewRx AI</title>
+    <style>
+:root{color-scheme:light;--navy:#142c50;--blue:#2865bc;--ink:#182c47;--muted:#64748b;--line:#dce5f1}
+*{box-sizing:border-box}body{margin:0;background:#edf2f9;color:var(--ink);font:15px/1.6 system-ui,sans-serif}header{background:linear-gradient(115deg,#101f38,#214879);color:white;padding:30px max(5%,calc((100% - 1200px)/2));}header h1{font-size:32px;letter-spacing:-1.3px;margin:0}header p{margin:4px 0;color:#c9dbf4} .eyebrow{font-size:11px;letter-spacing:2px;font-weight:700;text-transform:uppercase;color:#a8c8f4}nav{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}nav a{color:white;text-decoration:none;background:#ffffff16;padding:7px 13px;border-radius:7px;font-size:13px}main{max-width:1248px;margin:auto;padding:24px;display:grid;gap:20px}section{min-width:0;background:white;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 5px 18px #142c5008;scroll-margin-top:16px}h2{font-size:21px;letter-spacing:-.5px;margin:0 0 12px}h3{font-size:17px;margin:20px 0 10px}p{margin:8px 0 14px}button,a.btn{display:inline-block;white-space:nowrap;vertical-align:middle;background:var(--blue);color:white;border:0;border-radius:8px;padding:11px 15px;cursor:pointer;text-decoration:none;margin:4px;font:600 13px system-ui;transition:background .15s}button:hover,a.btn:hover{background:#174b95}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #8bbcff;outline-offset:2px}a{color:#245fb1}textarea,input,select{max-width:100%;padding:10px;border:1px solid #c7d5e6;border-radius:8px;font:inherit;margin:5px 0;background:#f8fafd;color:var(--ink)}textarea{width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}.bar{height:10px;background:#3679d0;border-radius:8px}.track{background:#e6edf7;border-radius:8px;overflow:hidden}.muted,small{color:var(--muted)}article{border:1px solid var(--line);border-radius:12px;padding:16px;margin:10px 0;overflow-wrap:anywhere}#status{color:#245fb1;font-weight:600}table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);padding:12px;text-align:center}th{background:#edf3fb}.correct{background:#dcfce7;color:#14532d}.incorrect{background:#fee2e2;color:#7f1d1d}#individual,#results{background:#f7faff;border:1px solid var(--line);border-radius:12px;padding:18px;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:12px 0}.stat{background:white;border:1px solid var(--line);border-radius:10px;padding:14px}.stat small{display:block}.stat strong{font-size:25px;display:block;color:var(--navy)}.pill{display:inline-block;border-radius:20px;padding:3px 10px;font-weight:700;background:#e7edf5;color:#475569;text-transform:capitalize}.positive{background:#dcfce7;color:#166534}.negative{background:#fee2e2;color:#991b1b}.mixed{background:#fef3c7;color:#92400e}.stars{color:#a76b08;font-size:18px;letter-spacing:2px}.distribution{display:flex;align-items:center;gap:24px;flex-wrap:wrap}.donut{width:140px;height:140px;border-radius:50%;display:grid;place-items:center;flex:none}.donut span{background:white;border-radius:50%;width:98px;height:98px;display:grid;place-content:center;text-align:center;font-weight:700}.legend{flex:1;min-width:150px}.legend p{margin:5px 0}details summary{cursor:pointer;color:#245fb1;font-weight:600}#history{max-height:650px;overflow:auto}footer{text-align:center;color:var(--muted);padding:15px 20px 30px} @media(max-width:600px){main{padding:12px}section{padding:16px}header{padding:22px}button,a.btn{white-space:normal}th,td{padding:6px}}
+</style>
+</head>
+<body>
+<header>
+    <div class="eyebrow">Restaurant intelligence / Manager workspace</div><h1>ReviewRx AI</h1><p>Customer feedback → operational improvements</p><nav><a href="#analysis">Analysis</a><a href="#collect">Collect feedback</a><a href="#imports">Import</a><a href="#performance">ML performance</a><a href="#saved">Saved reviews</a></nav>
+</header>
+<main>
+    <div class="grid">
+        <section id="collect">
+            <h2>Collect feedback</h2>
+            <img src="/qr" width="130" alt="Feedback QR code">
+            <p><a href="/feedback" target="_blank" rel="noopener">Open customer feedback page</a></p>
+            <small>For phone testing set PUBLIC_BASE_URL to your laptop LAN address.</small>
+        </section>
+        <section>
+            <h2>Restaurant discovery</h2>
+            <input id="query" placeholder="Restaurant name and city">
+            <button onclick="places()">Find on Google</button>
+            <div id="places"></div>
+            <p class="muted">Google Maps listing links only; Google reviews are not imported or sent to AI.</p>
+        </section>
+    </div>
+    <section id="imports">
+        <h2>Import feedback</h2>
+        <p>Use feedback you have permission to analyze. One review per line.</p>
+        <textarea id="text" rows="5"></textarea>
+        <button onclick="save('Authorized import')">Import text</button>
+        <input type="file" id="file" accept=".csv">
+        <button onclick="upload()">Import CSV</button>
+        <p>Demo scenarios (synthetic):</p>
+        <button onclick="sample(0)">Slow service</button>
+        <button onclick="sample(1)">Wrong orders</button>
+        <button onclick="sample(2)">Cleanliness</button>
+    </section>
+    <section id="analysis">
+        <h2>Analyze feedback</h2>
+        <select id="mode">
+            <option value="ai">Local AI (Ollama) + Naive Bayes</option>
+            <option value="offline">Offline rules (not AI)</option>
+        </select>
+        <select id="source">
+            <option>All</option>
+            <option>Direct</option>
+            <option>Authorized import</option>
+            <option>Synthetic demo</option>
+        </select>
+        <button onclick="analyze('latest')">Analyze latest review</button>
+        <button onclick="analyze('overall')">Analyze all reviews</button>
+        <button onclick="run(refresh)">Refresh feedback</button>
+        <a class="btn" href="/export">Export feedback</a>
+        <p id="status" role="status"></p>
+        <h3>Individual review analysis</h3><div id="individual" aria-live="polite">Select a saved review or analyze the latest matching the source filter.</div>
+        <h3>Overall feedback analysis</h3><div id="results" aria-live="polite">Click Analyze all reviews. Results are a snapshot; rerun after new feedback.</div>
+    </section>
+    <section id="performance">
+        <h2>Machine Learning Performance</h2>
+        <p>Supervised sentiment classification using TF-IDF, Naive Bayes, Logistic Regression and Linear SVM.</p>
+        <button onclick="showMLResults()">View ML Performance</button>
+        <div id="mlresults" aria-live="polite"></div>
+    </section>
+    <section id="saved">
+        <h2>Saved feedback</h2>
+        <div id="history"></div>
+    </section>
+</main><footer>ReviewRx AI · Local machine learning &amp; restaurant analytics</footer>
+<script>
+    // Shared helpers
+    const $ = id => document.getElementById(id);
+    const stars = r => r >= 1 && r <= 5 ? `<span class="stars">${"★".repeat(r)}${"☆".repeat(5-r)}</span> ${r}/5` : "Unrated";
+    const pill = v => `<span class="pill ${["positive","negative","mixed","neutral"].includes(v)?v:""}">${esc(v)}</span>`;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    async function api(url, data) {
+        const response = await fetch(url, data ? {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        } : {});
+        const result = await response.json();
+        if (!response.ok) throw Error(result.error || 'Request failed');
+        return result;
+    }
+
+    async function run(fn) {
+        try {
+            $('status').textContent = 'Working…';
+            await fn();
+            $('status').textContent = 'Done.';
+        } catch (e) {
+            $('status').textContent = e.message;
+        }
+    }
+
+    // Feedback storage and imports
+    async function refresh() {
+        const rows = await api('/api/feedback');
+        $('history').innerHTML = `<b>${rows.length} saved reviews</b>` +
+            rows.map(r => `
+                <article>${esc(r.comment)}<br>
+                    <small>${esc(r.source)} · ${esc(r.created)} · ${stars(r.rating)}</small><br>
+                    <button onclick="analyze('individual', ${Number(r.id)})">Analyze this review</button>
+                </article>`).join('');
+    }
+
+    async function save(source) {
+        return run(async () => {
+            await api('/api/feedback', {
+                texts: $('text').value.split('\n').filter(x => x.trim()),
+                source
+            });
+            $('text').value = '';
+            await refresh();
+        });
+    }
+
+    function sample(i) {
+        $('text').value = [
+            ['The service was slow.', 'We waited 40 minutes.', 'Food arrived cold.'],
+            ['They forgot my fries.', 'Wrong order.', 'Missing sauce.'],
+            ['Dirty tables.', 'Unclean floor.', 'Staff was rude.']
+        ][i].join('\n');
+        return save('Synthetic demo');
+    }
+
+    async function upload() {
+        return run(async () => {
+            const f = $('file').files[0];
+            if (!f) throw Error('Select a CSV with a comment or review column.');
+            const raw = await f.text();
+            let rows = [], row = [], cell = '', quoted = false;
+            for (let i = 0; i < raw.length; i++) {
+                const c = raw[i];
+                if (c === '"') {
+                    if (quoted && raw[i + 1] === '"') {
+                        cell += '"';
+                        i++;
+                    } else {
+                        quoted = !quoted;
+                    }
+                } else if (c === ',' && !quoted) {
+                    row.push(cell);
+                    cell = '';
+                } else if (c === '\n' && !quoted) {
+                    row.push(cell.replace(/\r$/, ''));
+                    rows.push(row);
+                    row = [];
+                    cell = '';
+                } else {
+                    cell += c;
+                }
+            }
+            if (quoted) throw Error('CSV contains an unclosed quoted field.');
+            if (cell || row.length) {
+                row.push(cell);
+                rows.push(row);
+            }
+            const header = rows.shift() || [];
+            const ix = header.findIndex(x => ['comment', 'review', 'text'].includes(x.trim().toLowerCase()));
+            if (ix < 0) throw Error('CSV needs comment, review or text header.');
+            await api('/api/feedback', {
+                texts: rows.map(r => r[ix]).filter(x => x && x.trim()),
+                source: 'Authorized import'
+            });
+            await refresh();
+        });
+    }
+
+    // Hybrid review analysis
+    let analyzing = false;
+    async function analyze(scope, id) {
+        if (analyzing) return;
+        analyzing = true;
+        const target = $(scope === 'overall' ? 'results' : 'individual');
+        target.textContent = 'Analyzing…';
+        try {
+            const mode = $('mode').value;
+            const source = $('source').value;
+            const d = await api('/api/analyze', {mode, source, scope, id});
+            const evidence = d.items.map(i => {
+                const r = d.rows.find(r => r.id === i.id);
+                return `<article><b>Review #${r.id}: ${esc(r.comment)}</b>
+                    <p>Rating: ${stars(r.rating)}<br>
+                    <b>Final rating-aware sentiment: ${pill(i.sentiment)}</b><br>
+                    ${mode === 'ai' ? 'Qwen' : 'Rule-based'} text sentiment: ${pill(i.text_sentiment)}<br>
+                    Naive Bayes binary polarity: ${pill(i.ml_sentiment || 'Not used')}<br>
+                    Rating sentiment: ${pill(i.rating_sentiment)}<br>
+                    ${i.rating_conflict ? '<strong>Rating and text conflict — investigate.</strong><br>' : ''}
+                    Complaint categories: ${esc(i.categories.join(', ') || 'None')}</p>
+                    <small>Draft reply: ${esc(i.reply)}</small></article>`;
+            }).join('');
+            const issues = d.issues.map(i => `<article><b>${esc(i.name)} — ${i.count} mentions</b>
+                <div class="track"><div class="bar" style="width:${100*i.count/d.rows.length}%"></div></div>
+                <p>${esc(i.action)}</p></article>`).join('');
+            const colors = {positive:'#16865d',negative:'#dc6262',mixed:'#dba53a',neutral:'#94a3b8'};
+            let offset = 0;
+            const segments = Object.entries(d.distribution).map(([name,count]) => {
+                const end = offset + 100*count/d.rows.length;
+                const segment = `${colors[name] || '#94a3b8'} ${offset}% ${end}%`;
+                offset = end; return segment;
+            });
+            const summary = `<div class="distribution"><div class="donut" style="background:conic-gradient(${segments.join(',')})"><span>${d.rows.length}<small>reviews</small></span></div><div class="legend">${Object.entries(d.distribution).map(([name,count]) => `<p>${pill(name)} ${count} (${(100*count/d.rows.length).toFixed(1)}%)</p>`).join('')}</div></div>`;
+            target.innerHTML = scope === 'overall' ? `<h3>${d.rows.length} reviews analyzed — ${esc(source)}</h3>
+                <div class="stats"><div class="stat"><small>Total analyzed</small><strong>${d.rows.length}</strong></div><div class="stat"><small>Average rating</small><strong>${d.average_rating === null ? 'Unrated' : d.average_rating + '/5'}</strong><small>${d.rated_count} rated reviews</small></div><div class="stat"><small>Reviews with complaints</small><strong>${d.items.filter(i=>i.categories.length).length}</strong></div></div>
+                ${summary}<h3>Recurring complaints</h3>${issues || '<p>No text-supported complaints.</p>'}
+                <details><summary>View individual evidence and replies</summary>${evidence}</details>` :
+                evidence + '<h3>Recommended actions</h3>' + (issues || '<p>No text-supported complaints.</p>');
+            $('status').textContent = 'Analysis complete.';
+            target.scrollIntoView({behavior:'smooth',block:'nearest'});
+        } catch(e) {
+            target.textContent = e.message;
+        } finally {
+            analyzing = false;
+        }
+    }
+
+    // Actual training and test metrics from Flask
+    async function showMLResults() {
+        $('mlresults').textContent = 'Loading results…';
+        try {
+            const d = await api('/api/ml-results');
+            const pct = n => (n * 100).toFixed(2) + '%';
+            const metrics = m => `
+                <p>Accuracy: ${pct(m.accuracy)} · Macro precision: ${pct(m.precision)}<br>
+                Macro recall: ${pct(m.recall)} · Macro F1-score: ${pct(m.f1_score)}</p>`;
+            const comparison = Object.entries(d.validation_results).map(([name, m]) => `
+                <article>
+                    <h3>${esc(name)}</h3>
+                    <div class="track"><div class="bar" style="width:${m.accuracy * 100}%"></div></div>
+                    ${metrics(m)}
+                </article>`).join('');
+            const t = d.test_results;
+            const c = t.confusion_matrix;
+            $('mlresults').innerHTML = `
+                <h3>Selected model: ${esc(d.best_model)}</h3>
+                <p>Dataset: UCI Yelp labeled sentences — ${d.dataset_size} usable reviews</p>
+                <p>Training: ${d.training_size} · Validation: ${d.validation_size} · Test: ${d.testing_size}</p>
+                <h3>Validation algorithm comparison</h3>${comparison}
+                <h3>Final unseen test results</h3><div class="stats">${[["Accuracy",t.accuracy],["Macro precision",t.precision],["Macro recall",t.recall],["Macro F1",t.f1_score]].map(([n,v])=>`<div class="stat"><small>${n}</small><strong>${pct(v)}</strong></div>`).join('')}</div>
+                <h3>Confusion matrix</h3>
+                <table>
+                    <tr><th>Actual / Predicted</th><th>Negative</th><th>Positive</th></tr>
+                    <tr><th>Negative</th><td class="correct">${c[0][0]}</td><td class="incorrect">${c[0][1]}</td></tr>
+                    <tr><th>Positive</th><td class="incorrect">${c[1][0]}</td><td class="correct">${c[1][1]}</td></tr>
+                </table>
+                <p class="muted">Green: correct predictions. Red: incorrect predictions. These metrics evaluate traditional ML, not Qwen.</p>`;
+        } catch (e) {
+            $('mlresults').textContent = 'Error: ' + e.message;
+        }
+    }
+
+    // Existing restaurant discovery API
+    async function places() {
+        return run(async () => {
+            const d = await api('/api/places?q=' + encodeURIComponent($('query').value));
+            $('places').innerHTML = (d.places || []).map(p => `
+                <article>${esc(p.displayName.text)}<br>${esc(p.formattedAddress)}<br>
+                    <a href="${esc(p.googleMapsUri)}" target="_blank" rel="noopener">View on Google Maps</a>
+                </article>`).join('') + '<small>Google Maps</small>';
+        });
+    }
+
+    // Load saved feedback when the dashboard opens.
+    refresh().catch(e => { $('status').textContent = e.message; });
+</script>
+</body>
+</html>
